@@ -1,0 +1,42 @@
+name: Build Windows EXE and Android APK
+
+on:
+  workflow_dispatch:        # manual "Run workflow" button
+  push:
+    branches: [main, master]
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pyinstaller
+      - run: pyinstaller --onefile --noconsole --name PasswordManager password_manager_gui_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PasswordManager-windows-exe
+          path: dist/PasswordManager.exe
+
+  android-apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev build-essential
+      - run: pip install buildozer "cython<3" setuptools
+      - name: Build APK
+        working-directory: android
+        run: buildozer -v android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PasswordManager-android-apk
+          path: android/bin/*.apk
